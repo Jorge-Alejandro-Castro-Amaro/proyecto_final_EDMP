@@ -225,6 +225,23 @@ def productos_editar(clave: str):
     return redirect(url_for("productos"))
 
 
+@app.route("/productos/eliminar/<string:clave>", methods=["POST"])
+@login_required
+def productos_eliminar(clave: str):
+    try:
+        mensaje = ProductoDAO().eliminar(clave)
+    except psycopg.errors.RaiseException as error:
+        mensaje_error = error.diag.message_primary if error.diag else None
+        flash(mensaje_error or "El procedimiento rechazó la eliminación.", "danger")
+    except psycopg.Error:
+        current_app.logger.exception("Error de base de datos al eliminar un producto.")
+        flash("No se pudo eliminar el producto por un error de base de datos.", "danger")
+    else:
+        flash(mensaje, "success")
+
+    return redirect(url_for("productos"))
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
