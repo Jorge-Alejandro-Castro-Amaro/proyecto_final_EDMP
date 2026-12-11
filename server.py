@@ -6,6 +6,7 @@ from typing import Any, Callable
 from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
+from modelo.dao.producto_dao import ProductoDAO
 from modelo.dao.usuario_dao import UsuarioDAO
 
 
@@ -48,7 +49,21 @@ def contactos():
 @app.route("/productos")
 @login_required
 def productos():
-    return render_template("productos.html")
+    clave_busqueda = request.args.get("clave", "").strip()
+    producto_dao = ProductoDAO()
+
+    if clave_busqueda:
+        producto = producto_dao.buscar(clave_busqueda)
+        lista_productos = [producto] if producto is not None else []
+    else:
+        lista_productos = producto_dao.consultar()
+
+    return render_template(
+        "productos.html",
+        productos=lista_productos,
+        clave_busqueda=clave_busqueda,
+        busqueda_sin_resultados=bool(clave_busqueda and not lista_productos),
+    )
 
 
 @app.route("/login", methods=["GET", "POST"])
