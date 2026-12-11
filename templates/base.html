@@ -221,13 +221,14 @@
 
                 <div class="navbar-nav align-items-lg-center account-actions">
                     {% if session.get('nickname') %}
+                        {% set nombre_usuario = session.get('nombre') or session['nickname'] %}
                         <span class="navbar-text d-flex align-items-center mr-lg-3">
-                            <span class="account-avatar" aria-hidden="true">{{ session['nickname'][0]|upper }}</span>
-                            {{ session['nickname'] }}
+                            <span class="account-avatar" aria-hidden="true">{{ nombre_usuario[0]|upper }}</span>
+                            {{ nombre_usuario }}
                         </span>
                         <a class="btn btn-outline-brand btn-sm my-2 my-lg-0" href="/logout">Cerrar sesión</a>
                     {% else %}
-                        <a class="btn btn-brand btn-sm my-2 my-lg-0" href="/">Iniciar sesión</a>
+                        <a class="btn btn-brand btn-sm my-2 my-lg-0" href="/login">Iniciar sesión</a>
                     {% endif %}
                 </div>
             </div>
