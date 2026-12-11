@@ -58,9 +58,12 @@
                             </td>
                             <td class="text-right">{{ producto.existencia }}</td>
                             <td class="text-nowrap">
-                                <button type="button" class="btn btn-sm btn-outline-brand mr-1" disabled>
+                                <a
+                                    href="{{ url_for('productos_editar', clave=producto.clave|trim) }}"
+                                    class="btn btn-sm btn-outline-brand mr-1"
+                                >
                                     Editar
-                                </button>
+                                </a>
                                 <button type="button" class="btn btn-sm btn-outline-danger" disabled>
                                     Eliminar
                                 </button>

@@ -2,7 +2,7 @@ import os
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, TypedDict
 
 import psycopg
 from dotenv import load_dotenv
@@ -20,6 +20,55 @@ if not secret_key:
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = secret_key
+
+
+class DatosProducto(TypedDict):
+    clave: str
+    descripcion: str
+    unidad: str
+    precio: Decimal
+    existencia: int
+
+
+def validar_datos_producto(valores: dict[str, str]) -> DatosProducto:
+    datos = {campo: valor.strip() for campo, valor in valores.items()}
+    campos_requeridos = ("clave", "descripcion", "unidad", "precio", "existencia")
+
+    if any(not datos.get(campo) for campo in campos_requeridos):
+        raise ValueError("Todos los campos son obligatorios.")
+
+    if len(datos["clave"]) > 6:
+        raise ValueError("La clave no puede tener más de 6 caracteres.")
+
+    if len(datos["descripcion"]) > 80:
+        raise ValueError("La descripción no puede tener más de 80 caracteres.")
+
+    if len(datos["unidad"]) > 10:
+        raise ValueError("La unidad no puede tener más de 10 caracteres.")
+
+    try:
+        precio = Decimal(datos["precio"])
+    except InvalidOperation as error:
+        raise ValueError("El precio debe ser un número válido.") from error
+
+    if not precio.is_finite() or precio < 0:
+        raise ValueError("El precio debe ser un número no negativo.")
+
+    try:
+        existencia = int(datos["existencia"])
+    except ValueError as error:
+        raise ValueError("La existencia debe ser un número entero.") from error
+
+    if existencia < 0 or existencia > 2147483647:
+        raise ValueError("La existencia debe estar entre 0 y 2147483647.")
+
+    return {
+        "clave": datos["clave"],
+        "descripcion": datos["descripcion"],
+        "unidad": datos["unidad"],
+        "precio": precio,
+        "existencia": existencia,
+    }
 
 
 def login_required(view: Callable[..., Any]) -> Callable[..., Any]:
@@ -78,42 +127,10 @@ def productos_nuevo():
         campo: request.form.get(campo, "")
         for campo in ("clave", "descripcion", "unidad", "precio", "existencia")
     }
-    datos = {campo: valor.strip() for campo, valor in valores.items()}
-
-    if any(not valor for valor in datos.values()):
-        flash("Todos los campos son obligatorios.", "warning")
-        return render_template("producto_form.html", valores=valores)
-
-    if len(datos["clave"]) > 6:
-        flash("La clave no puede tener más de 6 caracteres.", "warning")
-        return render_template("producto_form.html", valores=valores)
-
-    if len(datos["descripcion"]) > 80:
-        flash("La descripción no puede tener más de 80 caracteres.", "warning")
-        return render_template("producto_form.html", valores=valores)
-
-    if len(datos["unidad"]) > 10:
-        flash("La unidad no puede tener más de 10 caracteres.", "warning")
-        return render_template("producto_form.html", valores=valores)
-
     try:
-        precio = Decimal(datos["precio"])
-    except InvalidOperation:
-        flash("El precio debe ser un número válido.", "warning")
-        return render_template("producto_form.html", valores=valores)
-
-    if not precio.is_finite() or precio < 0:
-        flash("El precio debe ser un número no negativo.", "warning")
-        return render_template("producto_form.html", valores=valores)
-
-    try:
-        existencia = int(datos["existencia"])
-    except ValueError:
-        flash("La existencia debe ser un número entero.", "warning")
-        return render_template("producto_form.html", valores=valores)
-
-    if existencia < 0 or existencia > 2147483647:
-        flash("La existencia debe estar entre 0 y 2147483647.", "warning")
+        datos = validar_datos_producto(valores)
+    except ValueError as error:
+        flash(str(error), "warning")
         return render_template("producto_form.html", valores=valores)
 
     try:
@@ -121,8 +138,8 @@ def productos_nuevo():
             clave=datos["clave"],
             descripcion=datos["descripcion"],
             unidad=datos["unidad"],
-            precio=precio,
-            existencia=existencia,
+            precio=datos["precio"],
+            existencia=datos["existencia"],
         )
     except psycopg.errors.RaiseException as error:
         mensaje_error = error.diag.message_primary if error.diag else None
@@ -135,6 +152,74 @@ def productos_nuevo():
         current_app.logger.exception("Error de base de datos al insertar un producto.")
         flash("No se pudo guardar el producto por un error de base de datos.", "danger")
         return render_template("producto_form.html", valores=valores)
+
+    flash(mensaje, "success")
+    return redirect(url_for("productos"))
+
+
+@app.route("/productos/editar/<string:clave>", methods=["GET", "POST"])
+@login_required
+def productos_editar(clave: str):
+    producto_dao = ProductoDAO()
+    producto = producto_dao.buscar(clave)
+    if producto is None:
+        flash(f"No se encontró el producto con clave {clave}.", "danger")
+        return redirect(url_for("productos"))
+
+    if request.method == "GET":
+        return render_template(
+            "producto_form.html",
+            producto=producto,
+            valores=producto,
+        )
+
+    valores = {
+        campo: request.form.get(campo, "")
+        for campo in ("clave", "descripcion", "unidad", "precio", "existencia")
+    }
+    valores["clave"] = producto["clave"]
+
+    try:
+        datos = validar_datos_producto(valores)
+    except ValueError as error:
+        flash(str(error), "warning")
+        return render_template(
+            "producto_form.html",
+            producto=producto,
+            valores=valores,
+        )
+
+    try:
+        mensaje = producto_dao.modificar(
+            clave=producto["clave"],
+            descripcion=datos["descripcion"],
+            unidad=datos["unidad"],
+            precio=datos["precio"],
+            existencia=datos["existencia"],
+        )
+    except psycopg.errors.RaiseException as error:
+        mensaje_error = error.diag.message_primary if error.diag else None
+        flash(mensaje_error or "El procedimiento rechazó los cambios.", "danger")
+        return render_template(
+            "producto_form.html",
+            producto=producto,
+            valores=valores,
+        )
+    except psycopg.errors.UniqueViolation:
+        flash(f"Ya existe un producto con la clave {producto['clave']}.", "danger")
+        return render_template(
+            "producto_form.html",
+            producto=producto,
+            valores=valores,
+        )
+    except psycopg.Error:
+        current_app.logger.exception("Error de base de datos al modificar un producto.")
+        flash("No se pudo modificar el producto por un error de base de datos.", "danger")
+        return render_template(
+            "producto_form.html",
+            producto=producto,
+            valores=valores,
+        )
 
     flash(mensaje, "success")
     return redirect(url_for("productos"))
