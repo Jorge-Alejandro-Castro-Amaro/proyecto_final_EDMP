@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Error de base de datos | Mi Empresa{% endblock %}
+{% block titulo %}No pudimos completar la operación{% endblock %}
+{% block subtitulo %}La solicitud no pudo finalizarse en este momento.{% endblock %}
+
+{% block contenido %}
+    <div class="alert alert-danger border-0 shadow-sm" role="alert">
+        Ocurrió un problema al comunicarse con la base de datos. Inténtalo nuevamente más tarde.
+    </div>
+    <a class="btn btn-outline-brand mt-2" href="/">Volver al inicio</a>
+{% endblock %}

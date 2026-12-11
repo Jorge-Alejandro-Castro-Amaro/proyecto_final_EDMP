@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Productos | Mi Empresa{% endblock %}
+{% block titulo %}Productos{% endblock %}
+{% block subtitulo %}Consulta la información de los productos registrados en el inventario.{% endblock %}
+
+{% block contenido %}
+    <div class="row">
+        <div class="col-lg-8 mb-3">
+            <article class="feature-card">
+                <span class="feature-number">01</span>
+                <h2>Catálogo de productos</h2>
+                <p>En esta sección se mostrará la información del inventario.</p>
+            </article>
+        </div>
+        <div class="col-lg-4 mb-3">
+            <div class="p-4 h-100 rounded soft-panel-alt">
+                <div class="page-eyebrow">Inventario</div>
+                <h2 class="h5 font-weight-bold text-brand">Información centralizada</h2>
+                <p class="mb-0 text-muted">Los detalles de cada producto estarán disponibles en esta vista.</p>
+            </div>
+        </div>
+    </div>
+{% endblock %}
