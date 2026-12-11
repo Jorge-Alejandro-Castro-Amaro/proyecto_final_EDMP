@@ -6,9 +6,9 @@
 
 {% block contenido %}
     <div class="d-flex justify-content-end mb-4">
-        <button type="button" class="btn btn-brand" disabled>
+        <a href="{{ url_for('productos_nuevo') }}" class="btn btn-brand">
             Nuevo producto
-        </button>
+        </a>
     </div>
 
     <form method="get" action="{{ url_for('productos') }}" class="form-row align-items-end mb-4">
