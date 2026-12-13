@@ -1,4 +1,6 @@
+import hmac
 import os
+import secrets
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 from pathlib import Path
@@ -6,7 +8,7 @@ from typing import Any, Callable, TypedDict
 
 import psycopg
 from dotenv import load_dotenv
-from flask import Flask, current_app, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, current_app, flash, redirect, render_template, request, session, url_for
 
 from modelo.dao.producto_dao import ProductoDAO
 from modelo.dao.usuario_dao import UsuarioDAO
@@ -20,6 +22,44 @@ if not secret_key:
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = secret_key
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.getenv("FLASK_COOKIE_SECURE", "").casefold() in {
+    "1",
+    "true",
+    "yes",
+}
+
+
+def csrf_token() -> str:
+    token = session.get("_csrf_token")
+    if not isinstance(token, str):
+        token = secrets.token_urlsafe(32)
+        session["_csrf_token"] = token
+    return token
+
+
+@app.context_processor
+def provide_csrf_token() -> dict[str, Callable[[], str]]:
+    return {"csrf_token": csrf_token}
+
+
+@app.before_request
+def validate_csrf_token() -> None:
+    if request.method != "POST":
+        return
+
+    expected_token = session.get("_csrf_token")
+    submitted_token = request.form.get("_csrf_token", "")
+    if (
+        not isinstance(expected_token, str)
+        or not submitted_token
+        or not hmac.compare_digest(expected_token.encode("utf-8"), submitted_token.encode("utf-8"))
+    ):
+        abort(
+            400,
+            description="Token de seguridad inválido. Recarga la página e inténtalo de nuevo.",
+        )
 
 
 class DatosProducto(TypedDict):
@@ -262,7 +302,7 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     flash("Has cerrado sesión correctamente.", "info")

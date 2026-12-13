@@ -226,7 +226,12 @@
                             <span class="account-avatar" aria-hidden="true">{{ nombre_usuario[0]|upper }}</span>
                             {{ nombre_usuario }}
                         </span>
-                        <a class="btn btn-outline-brand btn-sm my-2 my-lg-0" href="/logout">Cerrar sesión</a>
+                        <form class="form-inline" action="{{ url_for('logout') }}" method="post">
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-brand btn-sm my-2 my-lg-0">
+                                Cerrar sesión
+                            </button>
+                        </form>
                     {% else %}
                         <a class="btn btn-brand btn-sm my-2 my-lg-0" href="/login">Iniciar sesión</a>
                     {% endif %}

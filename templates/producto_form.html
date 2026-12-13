@@ -14,6 +14,7 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4 p-md-5">
                     <form method="post" action="{{ form_action|default(request.path) }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
                         <div class="form-group">
                             <label class="form-label font-weight-bold" for="clave">Clave</label>
                             <input
