@@ -297,7 +297,7 @@ def login():
             flash(f"Bienvenido, {nombre}.", "success")
             return redirect(url_for("productos"))
 
-        flash("Nickname o contraseña incorrectos.", "danger")
+        flash("Usuario o contraseña incorrectos.", "danger")
 
     return render_template("login.html")
 
